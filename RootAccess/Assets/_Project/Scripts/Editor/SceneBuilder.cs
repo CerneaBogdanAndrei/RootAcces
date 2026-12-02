@@ -766,6 +766,11 @@ namespace RootAccess.EditorTools
             layout.VentDuct(8);
             layout.DroneArena(2, "l6_drones", "Pickup_Emp");
             layout.GondolaCrossing(11, spans: 2);
+            // Midway checkpoint: cp1 → cp2 held nine segments (grates, arcs, vent, drones, both gondolas, sniper, pulsing
+            // fan, turrets), so a fall from a gondola replayed half the level. The 8-tile walk keeps the respawn out of
+            // the sniper's 12 m sight; the arena drones are left more than 25 m behind.
+            layout.Checkpoint("l6_cp_mid");
+            layout.Flat(8);
             layout.GuardPatrol("Guard_Sniper", 20, catwalk: true);
             layout.UpdraftShaft(10, hint: SeedContent.Labels.L6Pulse, pulse: 3.2f);
             layout.TurretHall(2);

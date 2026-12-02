@@ -7,6 +7,7 @@ using System.Text;
 using RootAccess.Core;
 using RootAccess.Gameplay;
 using RootAccess.Hacking;
+using RootAccess.Input;
 using RootAccess.Player;
 using RootAccess.Systems;
 using RootAccess.UI;
@@ -25,14 +26,19 @@ namespace RootAccess.Playthrough
     /// overlay. Whatever it cannot pass is noted, photographed and skipped with a teleport ("assist"), so the run always
     /// reaches the end and the report (<c>Playthrough.md</c>) lists every problem.
     /// <para><c>-ra-playthrough-level Level03_ServerFarm</c> plays one level only; <c>-ra-playthrough-out dir</c> picks the
-    /// output folder; add <c>-ra-invulnerable</c> to check the route alone (hits are still counted).</para>
+    /// output folder; add <c>-ra-invulnerable</c> to check the route alone (hits are still counted) and
+    /// <c>-ra-playthrough-step 28</c> to start that level at a given route step (calibrating one obstacle).</para>
     /// </summary>
     public sealed class PlaythroughBot : MonoBehaviour
     {
         private const string Arg = "-ra-playthrough";
         private const string LevelArg = "-ra-playthrough-level";
         private const string OutArg = "-ra-playthrough-out";
+        private const string StepArg = "-ra-playthrough-step";
         private const string IgnoredHitLog = "Hit ignored (automation)";
+
+        /// <summary>Horizontal deceleration in the air when steering the other way (PlayerMovementConfig air acceleration).</summary>
+        private const float AirBrake = 50f;
 
         private enum Result { Running, Done, Died, Failed }
 
@@ -65,6 +71,12 @@ namespace RootAccess.Playthrough
         private float _jumpReleaseAt;
         private int _airJumpStage;
         private float _dialogueTapAt;
+        /// <summary>Seconds of actual play (state Playing): move timeouts and key holds pause during dialogue and menus.</summary>
+        private float _playTime;
+        private float _lastTraceAt;
+
+        /// <summary>One trace line every 30 ms of play: the last ~3.5 s before a problem, whatever the frame rate.</summary>
+        private const float TraceInterval = 0.03f;
         private float _retryAt = -1f;
         private float _levelLoadedAt;
         private int _shotIndex;
@@ -100,6 +112,8 @@ namespace RootAccess.Playthrough
             _report = new PlaythroughReport(folder);
             Directory.CreateDirectory(folder);
             Application.logMessageReceived += OnLog;
+            if (CommandLineAutomation.SaveDirectoryOverride == null)
+                _report.Note("Atenție: rulat fără -ra-save-dir, deci salvările botului au ajuns în slotul real al jocului.");
         }
 
         private void OnEnable()
@@ -141,6 +155,7 @@ namespace RootAccess.Playthrough
         private void Update()
         {
             GameState state = ServiceLocator.TryGet(out GameManager game) ? game.State : GameState.Boot;
+            if (state == GameState.Playing) _playTime += Time.deltaTime;
             if (state == GameState.Hacking)
             {
                 if (_overlay == null) _overlay = FindFirstObjectByType<HackingOverlay>();
@@ -175,11 +190,13 @@ namespace RootAccess.Playthrough
 
         private void LateUpdate()
         {
-            if (_player != null && _report.Current != null)
+            if (_player != null && _report.Current != null && _playTime - _lastTraceAt >= TraceInterval)
             {
-                _trace.Enqueue($"t={Time.time:0.00} x={_player.Position.x:0.00} y={_player.Position.y:0.00} vy={_player.Velocity.y:0.0} " +
-                               $"{_player.StateId} g={(_player.IsGrounded ? 1 : 0)} keys={Keys()}");
-                while (_trace.Count > 90) _trace.Dequeue();
+                _lastTraceAt = _playTime;
+                _trace.Enqueue($"t={_playTime:0.00} x={_player.Position.x:0.00} y={_player.Position.y:0.00} vy={_player.Velocity.y:0.0} " +
+                               $"{_player.StateId} g={(_player.IsGrounded ? 1 : 0)} c={(_player.IsCrouching ? 1 : 0)} wall={_player.WallContact} " +
+                               $"in={InputState()} keys={Keys()}");
+                while (_trace.Count > 120) _trace.Dequeue();
             }
 
             if (_airJumpStage == 1)
@@ -190,15 +207,17 @@ namespace RootAccess.Playthrough
             else if (_airJumpStage == 2)
             {
                 _keys.Hold(Key.Space);
-                _jumpReleaseAt = Time.time + 0.3f;
+                _jumpReleaseAt = _playTime + 0.3f;
                 _airJumpStage = 0;
             }
-            else if (_keys.IsHeld(Key.Space) && Time.time > _jumpReleaseAt)
+            else if (_keys.IsHeld(Key.Space) && _playTime > _jumpReleaseAt)
             {
                 _keys.Release(Key.Space);
             }
 
-            _keys.Flush();
+            // Held keys only reach the game while it is playing: Space is also UI Submit, so a held jump would swallow
+            // every Enter the bot taps to advance a dialogue.
+            _keys.Flush(CurrentState == GameState.Playing);
         }
 
         // ---------------------------------------------------------------- campaign
@@ -278,6 +297,8 @@ namespace RootAccess.Playthrough
 
         private IEnumerator HubVisit(LevelDefinition level, bool first)
         {
+            // The previous level's "done" flag would end every walk in the hideout on the spot (Interrupted).
+            _levelDone = false;
             yield return WaitScene(SceneNames.Hub, 40f);
             yield return WaitPlayer();
             yield return WaitPlaying(40f);
@@ -326,6 +347,7 @@ namespace RootAccess.Playthrough
             }
 
             Shot($"hub-calatorie-L{level.Order}");
+            yield return new WaitForSecondsRealtime(0.3f);
             Button destination = Entries(view).FirstOrDefault(b => Label(b).StartsWith($"{level.Order}.", StringComparison.Ordinal));
             if (destination == null)
             {
@@ -362,6 +384,8 @@ namespace RootAccess.Playthrough
 
             yield return new WaitForSecondsRealtime(1.2f);
             Shot($"L{level.Order}-misiune-indeplinita");
+            // The capture is taken at the end of the frame: click only after it, or it shows the loading screen.
+            yield return new WaitForSecondsRealtime(0.3f);
             ClickButton(view, "Continue");
             if (!last) yield return WaitScene(SceneNames.Hub, 40f);
         }
@@ -390,6 +414,14 @@ namespace RootAccess.Playthrough
             int lastDeathStep = -1;
             int deathsHere = 0;
             int i = 0;
+            if (int.TryParse(Value(StepArg), out int firstStep) && firstStep > 0 && firstStep < steps.Length && steps[firstStep - 1] != null)
+            {
+                // Start at that step: stand on the end of the previous one, as if the route had been followed so far.
+                i = firstStep;
+                _player.Respawn(steps[firstStep - 1].Position + Vector2.up * 0.3f);
+                yield return new WaitForSecondsRealtime(0.5f);
+            }
+
             while (i < steps.Length && !_levelDone)
             {
                 _stepIndex = i;
@@ -502,9 +534,9 @@ namespace RootAccess.Playthrough
 
         private IEnumerator WalkTo(Vector2 target, float timeout, Outcome outcome, bool crawl = false)
         {
-            float until = Time.time + timeout;
+            float until = _playTime + timeout;
             float lastX = _player != null ? _player.Position.x : 0f;
-            float stuckSince = Time.time;
+            float stuckSince = _playTime;
             bool airJumpUsed = false;
             int falls = 0;
             while (true)
@@ -530,20 +562,23 @@ namespace RootAccess.Playthrough
                     yield break;
                 }
 
-                Move(Mathf.Sign(dx));
+                // In the air, brake before the target instead of sailing past it (and off the edge of a roof).
+                float vx = _player.Velocity.x;
+                bool braking = !settled && !crawl && vx * dx > 0f && Mathf.Abs(dx) < vx * vx / (2f * AirBrake) + 0.3f;
+                Move(braking ? -Mathf.Sign(dx) : Mathf.Sign(dx));
                 if (crawl) _keys.Hold(Key.LeftCtrl);
                 if (Mathf.Abs(p.x - lastX) > 0.15f)
                 {
                     lastX = p.x;
-                    stuckSince = Time.time;
+                    stuckSince = _playTime;
                 }
 
-                bool blocked = Time.time - stuckSince > 0.3f;
+                bool blocked = _playTime - stuckSince > 0.3f;
                 if (!crawl && _player.IsGrounded && (blocked || (target.y > p.y + 0.6f && Mathf.Abs(dx) < 2.2f)))
                 {
                     StartJump(0.4f);
                     airJumpUsed = false;
-                    stuckSince = Time.time;
+                    stuckSince = _playTime;
                 }
                 else if (!crawl && !_player.IsGrounded && !_player.InWater && !airJumpUsed && _player.Velocity.y < 1.5f && (blocked || target.y > p.y + 0.4f))
                 {
@@ -551,7 +586,7 @@ namespace RootAccess.Playthrough
                     airJumpUsed = true;
                 }
 
-                if (Time.time > until)
+                if (_playTime > until)
                 {
                     outcome.Fail(crawl ? "nu a trecut prin tubul de ventilație" : "nu a ajuns la punct (blocat)");
                     yield break;
@@ -570,13 +605,31 @@ namespace RootAccess.Playthrough
                 if (Interrupted(outcome)) yield break;
                 float dx0 = target.x - _player.Position.x;
                 bool runUp = Mathf.Abs(dx0) > 2.5f || target.y <= _player.Position.y + 0.5f;
+                if (!runUp)
+                {
+                    // A straight-up jump next to a ledge: stand still first, or the leftover run carries the player
+                    // under the ledge and the head bumps it.
+                    float settleUntil = Time.unscaledTime + 1f;
+                    while (Mathf.Abs(_player.Velocity.x) > 0.3f && Time.unscaledTime < settleUntil)
+                    {
+                        if (Interrupted(outcome)) yield break;
+                        Move(-Mathf.Sign(_player.Velocity.x));
+                        yield return null;
+                    }
+
+                    Move(0f);
+                    yield return null;
+                }
+
                 StartJump(0.45f);
                 bool left = false;
                 bool airJumped = false;
                 bool dashed = false;
                 bool landedWrong = false;
-                float until = Time.time + 4f;
-                while (Time.time < until)
+                float separateUntil = -1f;
+                int separateFrom = 0;
+                float until = _playTime + 4f;
+                while (_playTime < until)
                 {
                     if (Interrupted(outcome)) yield break;
                     if (_fell)
@@ -590,12 +643,25 @@ namespace RootAccess.Playthrough
                     if (!_player.IsGrounded) left = true;
                     bool high = p.y > target.y - 0.35f;
                     float dir = Mathf.Abs(dx) < 0.25f ? 0f : Mathf.Sign(dx);
-                    Move(runUp || high ? dir : 0f);
+                    float vx = _player.Velocity.x;
+                    Move(runUp || high ? dir : Mathf.Abs(vx) > 0.5f ? -Mathf.Sign(vx) : 0f);
                     if (left && !airJumped && _player.Velocity.y < 2f && (p.y < target.y + 0.6f || Mathf.Abs(dx) > 2.2f))
                     {
-                        AirJump();
-                        airJumped = true;
+                        // A jump pressed against a wall is a wall-jump (kick back); step off it first for the double jump.
+                        int wall = _player.WallContact;
+                        if (wall != 0)
+                        {
+                            separateFrom = wall;
+                            separateUntil = _playTime + 0.12f;
+                        }
+                        else
+                        {
+                            AirJump();
+                            airJumped = true;
+                        }
                     }
+
+                    if (_playTime < separateUntil) Move(-separateFrom);
 
                     if (left && airJumped && !dashed && _player.Velocity.y < -1f && Mathf.Abs(dx) > 2.2f && p.y > target.y - 0.6f)
                     {
@@ -605,11 +671,19 @@ namespace RootAccess.Playthrough
 
                     if (left && _player.IsGrounded)
                     {
-                        if (p.y > target.y - 0.6f && p.y < target.y + 1.6f && Mathf.Abs(dx) < 3f)
+                        if (p.y > target.y - 0.6f && p.y < target.y + 1.6f && Mathf.Abs(dx) < 3f && !WallBetween(p, target))
                         {
                             Move(0f);
                             outcome.Done();
                             yield break;
+                        }
+
+                        // Landed on top of the obstacle (a wall, a crate): keep going, walking off reaches the target.
+                        if (p.y >= target.y + 1.6f && Mathf.Abs(dx) < 4f)
+                        {
+                            Move(dir != 0f ? dir : Mathf.Sign(target.x - takeoff.x));
+                            yield return null;
+                            continue;
                         }
 
                         landedWrong = true;
@@ -619,7 +693,7 @@ namespace RootAccess.Playthrough
                     yield return null;
                 }
 
-                if (landedWrong) _report.Note($"Salt ratat la pasul {_stepIndex} ({_step.Segment}): aterizat la ({_player.Position.x:0.0}, {_player.Position.y:0.0}), ținta ({target.x:0.0}, {target.y:0.0}).");
+                if (landedWrong) Debug.Log($"[Playthrough] Missed jump at step {_stepIndex} ({_step.Segment}), attempt {attempt + 1}: landed at ({_player.Position.x:0.0}, {_player.Position.y:0.0}), target ({target.x:0.0}, {target.y:0.0}).");
                 var back = new Outcome();
                 yield return WalkTo(takeoff, 8f, back);
                 if (back.Result == Result.Died)
@@ -632,12 +706,16 @@ namespace RootAccess.Playthrough
             outcome.Fail("saltul nu a reușit de 3 ori");
         }
 
+        /// <summary>
+        /// Wall-jump up a shaft: run at the far wall and jump, then every time a wall touches the player in the air press
+        /// jump again (a fresh press, so it registers) and steer toward the opposite wall; once above the top, drift onto it.
+        /// </summary>
         private IEnumerator WallClimb(Vector2 top, Outcome outcome)
         {
-            float until = Time.time + 20f;
-            float hold = 1f;
-            float nextJumpAt = 0f;
-            while (Time.time < until)
+            float until = _playTime + 20f;
+            float lastPress = -1f;
+            float steer = Mathf.Sign(top.x - _player.Position.x);
+            while (_playTime < until)
             {
                 if (Interrupted(outcome)) yield break;
                 Vector2 p = _player.Position;
@@ -648,34 +726,32 @@ namespace RootAccess.Playthrough
                     yield break;
                 }
 
+                int wall = _player.WallContact;
                 if (p.y > top.y + 0.3f)
                 {
                     Move(Mathf.Sign(top.x - p.x));
                 }
-                else if (_player.StateId == PlayerStateId.WallSlide)
-                {
-                    hold = _player.Facing;
-                    if (Time.time >= nextJumpAt)
-                    {
-                        StartJump(0.3f);
-                        nextJumpAt = Time.time + 0.2f;
-                    }
-
-                    Move(hold);
-                }
                 else if (_player.IsGrounded)
                 {
-                    hold = 1f;
-                    Move(hold);
-                    if (Time.time >= nextJumpAt)
+                    steer = wall != 0 ? -wall : steer;
+                    Move(steer);
+                    if (!_keys.IsHeld(Key.Space) && _playTime - lastPress > 0.25f)
                     {
                         StartJump(0.45f);
-                        nextJumpAt = Time.time + 0.3f;
+                        lastPress = _playTime;
                     }
+                }
+                else if (wall != 0 && _playTime - lastPress > 0.15f)
+                {
+                    // Keep pushing into the wall until the press lands (two frames), then head for the other wall.
+                    steer = -wall;
+                    Move(wall);
+                    AirJump();
+                    lastPress = _playTime;
                 }
                 else
                 {
-                    Move(hold);
+                    Move(_playTime - lastPress < 0.06f ? -steer : steer);
                 }
 
                 yield return null;
@@ -774,8 +850,8 @@ namespace RootAccess.Playthrough
                 Move(0f);
                 yield return WaitFor(() => Mathf.Abs(gondola.transform.position.x - gondola.PointA.x) < 0.2f || _died, 30f);
                 if (Interrupted(outcome)) yield break;
-                float boardUntil = Time.time + 3f;
-                while (Mathf.Abs(_player.Position.x - gondola.transform.position.x) > 0.4f && Time.time < boardUntil && !_fell)
+                float boardUntil = _playTime + 3f;
+                while (Mathf.Abs(_player.Position.x - gondola.transform.position.x) > 0.4f && _playTime < boardUntil && !_fell)
                 {
                     if (Interrupted(outcome)) yield break;
                     Move(Mathf.Sign(gondola.transform.position.x - _player.Position.x));
@@ -783,8 +859,8 @@ namespace RootAccess.Playthrough
                 }
 
                 Move(0f);
-                float rideUntil = Time.time + 20f;
-                while (Mathf.Abs(gondola.transform.position.x - gondola.PointB.x) > 0.2f && Time.time < rideUntil && !_fell)
+                float rideUntil = _playTime + 20f;
+                while (Mathf.Abs(gondola.transform.position.x - gondola.PointB.x) > 0.2f && _playTime < rideUntil && !_fell)
                 {
                     if (Interrupted(outcome)) yield break;
                     Move(0f);
@@ -818,10 +894,10 @@ namespace RootAccess.Playthrough
 
         private IEnumerator SwimTo(Vector2 target, Outcome outcome)
         {
-            float until = Time.time + 75f;
+            float until = _playTime + 75f;
             float lastJump = 0f;
             bool airJumped = false;
-            while (Time.time < until)
+            while (_playTime < until)
             {
                 if (Interrupted(outcome)) yield break;
                 _fell = false;
@@ -861,10 +937,10 @@ namespace RootAccess.Playthrough
                     else
                     {
                         Vertical(1);
-                        if (p.y > _player.WaterSurfaceY - 0.9f && Mathf.Abs(dx) < 3.5f && Time.time - lastJump > 0.5f)
+                        if (p.y > _player.WaterSurfaceY - 0.9f && Mathf.Abs(dx) < 3.5f && _playTime - lastJump > 0.5f)
                         {
                             _keys.Tap(Key.Space);
-                            lastJump = Time.time;
+                            lastJump = _playTime;
                             airJumped = false;
                         }
                     }
@@ -880,8 +956,8 @@ namespace RootAccess.Playthrough
         {
             float fanX = step.Subject != null ? step.Subject.transform.position.x : step.Position.x - 3f;
             Vector2 target = step.Position;
-            float until = Time.time + 40f;
-            while (Time.time < until)
+            float until = _playTime + 40f;
+            while (_playTime < until)
             {
                 if (Interrupted(outcome)) yield break;
                 Vector2 p = _player.Position;
@@ -903,8 +979,8 @@ namespace RootAccess.Playthrough
         private IEnumerator HoldAt(RouteStep step, Outcome outcome)
         {
             var station = step.Subject as UplinkStation;
-            float until = Time.time + 120f;
-            while (Time.time < until)
+            float until = _playTime + 120f;
+            while (_playTime < until)
             {
                 if (Interrupted(outcome)) yield break;
                 if (station == null || station.Transfer.Completed)
@@ -920,6 +996,13 @@ namespace RootAccess.Playthrough
             }
 
             outcome.Fail("transmisia nu a ajuns la 100%");
+        }
+
+        /// <summary>A wall between the player and the target at chest height: landed close, but on the wrong side of it.</summary>
+        private static bool WallBetween(Vector2 from, Vector2 to)
+        {
+            float y = Mathf.Max(from.y, to.y) + 0.6f;
+            return Physics2D.Linecast(new Vector2(from.x, y), new Vector2(to.x, y), Layers.ObstacleMask).collider != null;
         }
 
         private void Move(float direction)
@@ -941,7 +1024,7 @@ namespace RootAccess.Playthrough
         private void StartJump(float holdSeconds)
         {
             _keys.Hold(Key.Space);
-            _jumpReleaseAt = Time.time + holdSeconds;
+            _jumpReleaseAt = _playTime + holdSeconds;
         }
 
         /// <summary>A second press needs the key released first: release this frame, press the next.</summary>
@@ -1113,11 +1196,18 @@ namespace RootAccess.Playthrough
         {
             if (_player == null) return "(fără jucător)";
             var interactor = _player.GetComponent<PlayerInteractor>();
-            Collider2D[] near = Physics2D.OverlapCircleAll(_player.transform.position, 1.5f, Layers.InteractableMask);
-            string nearby = near.Length == 0 ? "nimic" : string.Join(", ", near.Select(c => $"{c.name}@{c.transform.position.x:0.0}"));
+            var near = new List<Collider2D>();
+            var filter = new ContactFilter2D { useLayerMask = true, layerMask = Layers.InteractableMask, useTriggers = true };
+            TriggerQueries.OverlapCircle(_player.transform.position, 1.5f, filter, near);
+            string nearby = near.Count == 0 ? "nimic" : string.Join(", ", near.Select(c => $"{c.name}@{c.transform.position.x:0.0}"));
+            var touching = new List<Collider2D>();
+            Collider2D body = _player.GetComponent<CapsuleCollider2D>();
+            if (body != null) body.GetContacts(touching);
+            string contacts = touching.Count == 0 ? "nimic" : string.Join(", ", touching.Select(c => $"{c.name}[{LayerMask.LayerToName(c.gameObject.layer)}]"));
+            string capsule = body != null ? $"{body.bounds.min.x:0.00}..{body.bounds.max.x:0.00} x {body.bounds.min.y:0.00}..{body.bounds.max.y:0.00}" : "?";
             return $"[jucător ({_player.Position.x:0.0}, {_player.Position.y:0.0}), stare {_player.StateId}, sol {_player.IsGrounded}, joc {CurrentState}, " +
                    $"ținta ({step.Position.x:0.0}, {step.Position.y:0.0}), interactiv curent: {(interactor != null && interactor.Current != null ? interactor.Current.Prompt : "niciunul")}, " +
-                   $"interactive la 1.5 m: {nearby}]";
+                   $"interactive la 1.5 m: {nearby}, capsula {capsule}, atinge: {contacts}]";
         }
 
         private void DumpTrace(RouteStep step)
@@ -1126,6 +1216,12 @@ namespace RootAccess.Playthrough
             foreach (string line in _trace) text.AppendLine(line);
             Debug.Log(text.ToString());
             _trace.Clear();
+        }
+
+        private static string InputState()
+        {
+            if (!ServiceLocator.TryGet(out InputReader reader)) return "?";
+            return $"{reader.Mode}/{(reader.CrouchHeld ? "C" : "-")}{(reader.JumpHeld ? "J" : "-")}";
         }
 
         private string Keys()

@@ -60,7 +60,8 @@ namespace RootAccess.EditorTools
             UIFactory.Place(credits.rectTransform, new Vector2(1f, 1f), new Vector2(-28f, -24f), new Vector2(500f, 40f));
             // Objective list (top right): the contract title, then every objective ticked off as it is done. 430 px wide so
             // it still clears the status panel when split-screen co-op squeezes the HUD into half of the screen.
-            Image questPanel = UIFactory.Image("QuestPanel", hud, new Color(0.03f, 0.02f, 0.08f, 0.86f));
+            // Nearly opaque: neon signs high on the backdrop sit right behind it and used to bleed through the text.
+            Image questPanel = UIFactory.Image("QuestPanel", hud, new Color(0.03f, 0.02f, 0.08f, 0.95f));
             UIFactory.Place(questPanel.rectTransform, new Vector2(1f, 1f), new Vector2(-24f, -74f), new Vector2(430f, 90f));
             VerticalLayoutGroup questLayout = UIFactory.Vertical(questPanel.gameObject, 6f, 14, TextAnchor.UpperLeft);
             questLayout.childControlWidth = true;
@@ -127,7 +128,16 @@ namespace RootAccess.EditorTools
             // Same order as the TerminalTab enum (the view maps button i to tab i).
             string[] tabTitles = { Strings.Panels.Inventory, Strings.Panels.Skills, Strings.Panels.Quests, Strings.Panels.Shop, Strings.Panels.Contracts, Strings.Panels.Travel, Strings.Panels.Lore };
             var tabButtons = new Button[tabTitles.Length];
-            for (int i = 0; i < tabTitles.Length; i++) tabButtons[i] = UIFactory.Button($"Tab_{i}", tabs, tabTitles[i], 196f, 54f);
+            for (int i = 0; i < tabTitles.Length; i++)
+            {
+                tabButtons[i] = UIFactory.Button($"Tab_{i}", tabs, tabTitles[i], 196f, 54f);
+                // One line, shrunk to fit: "CONTRACTS" used to break into "CONTRACT / S" in English.
+                TMP_Text tabLabel = tabButtons[i].GetComponentInChildren<TMP_Text>(true);
+                tabLabel.textWrappingMode = TextWrappingModes.NoWrap;
+                tabLabel.enableAutoSizing = true;
+                tabLabel.fontSizeMax = tabLabel.fontSize;
+                tabLabel.fontSizeMin = 18f;
+            }
 
             RectTransform list = UIFactory.Rect("List", panel.transform);
             UIFactory.Place(list, new Vector2(0f, 1f), new Vector2(40f, -180f), new Vector2(900f, 580f));

@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Linq;
 using NUnit.Framework;
+using RootAccess.AI;
 using RootAccess.Core;
 using RootAccess.Gameplay;
 using RootAccess.Player;
@@ -14,6 +15,8 @@ namespace RootAccess.Tests.PlayMode
     /// <summary>
     /// The player's own interaction detection (<see cref="PlayerInteractor"/>), as in play: standing at a terminal or a
     /// network node selects it and shows its prompt. The other tests call <c>Interact</c> directly and skip this path.
+    /// Both terminals and cameras' EMP hitboxes are trigger colliders, which the project's physics queries skip by default
+    /// (see <see cref="TriggerQueries"/>).
     /// </summary>
     public sealed class InteractionTests
     {
@@ -42,6 +45,31 @@ namespace RootAccess.Tests.PlayMode
             yield return SliceTestUtil.LoadScene(SceneNames.Level01, "l1_nodes");
             NetworkNode node = UnityEngine.Object.FindObjectsByType<NetworkNode>(FindObjectsSortMode.None).OrderBy(n => n.transform.position.y).First();
             yield return AssertSelected(node, node.transform.position, Strings.Prompts.Teleport);
+        }
+
+        [UnityTest, Timeout(60000)]
+        public IEnumerator EmpBlast_NextToASecurityCamera_DisablesIt()
+        {
+            yield return SliceTestUtil.LoadScene(SceneNames.Level01, "l1_security");
+            SecurityCamera camera = UnityEngine.Object.FindObjectsByType<SecurityCamera>(FindObjectsSortMode.None).First();
+            Assert.IsFalse(camera.IsEmpDisabled, "The camera starts active.");
+
+            var charge = new GameObject("TestEmp");
+            charge.SetActive(false);
+            charge.transform.position = camera.transform.position + Vector3.down;
+            charge.AddComponent<Rigidbody2D>().gravityScale = 0f;
+            var grenade = charge.AddComponent<EmpGrenade>();
+            charge.SetActive(true);
+            try
+            {
+                Assert.GreaterOrEqual(grenade.Detonate(), 1, "The blast reaches at least the camera.");
+                Assert.IsTrue(camera.IsEmpDisabled, "A camera inside the blast radius is knocked out.");
+            }
+            finally
+            {
+                UnityEngine.Object.Destroy(charge);
+            }
+            yield return null;
         }
 
         private static IEnumerator AssertSelected(Component target, Vector3 position, string expectedPrompt)

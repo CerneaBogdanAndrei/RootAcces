@@ -234,6 +234,32 @@ Drive și testul pe un PC curat rămân la dezvoltator.
 - Bara transmisiei din nivelul 6 s-a mutat sub panoul de viață, ca să nu se suprapună cu lista în ecranul împărțit.
 - Capturi noi: `51-coop-pauza`, `52-coop-hacking`. Versiunea afișată e 1.4.
 
+## P14: playthrough automat și reparațiile găsite de el ✅ făcut (PR „P14”)
+
+- **Botul de playthrough** (`Scripts/Playthrough`, assembly separat, inactiv fără comutatoarele lui): joacă build-ul real
+  de la meniu la credite, cu input adevărat de la o tastatură virtuală înregistrată în Input System. Aleargă, sare,
+  face săritura dublă și wall-jump, se ghemuiește, înoată, folosește terminalele, nodurile, lifturile și nacelele și
+  rezolvă cele 3 minijocuri prin overlay. Urmează **traseul generat** al fiecărui nivel: fiecare segment din
+  `LevelLayout` își adaugă punctele cu `Route(...)` (obiecte `RouteStep` sub `LevelRoute` în scenă). Scrie
+  `Playthrough.md` (timpi, morți, căderi, lovituri, alarme, spargeri, jurnale, FPS) și capturi. Unde nu trece, notează
+  locul cu diagnostic (stare, contacte, input) și îl mută mai departe.
+  `scripts/playthrough.ps1 [-Level ...] [-Step N] [-Invulnerable] [-Language en]`.
+- **Bug-uri reale găsite și reparate** (fiecare cu test):
+  - tasta E nu selecta niciun terminal, nod sau lift: `Physics2D.queriesHitTriggers = false` ascundea trigger-ele și de
+    `OverlapCircle` cu `useTriggers`; căutările trec acum prin `Core/TriggerQueries` (`InteractionTests`);
+  - grenada EMP nu oprea camerele (camerele nu aveau collider); au acum o zonă-trigger pe stratul IgnoreRaycast;
+  - o ladă împinsă de-a lungul coridorului bloca gura tubului de ventilație din nivelul 1; lăzile au acum poziția X
+    înghețată: cad, se stivuiesc și plutesc, dar nu se mai împing (`KeyboardInputTests`);
+  - nivelul 5: ultimul turn din lanțul cu noduri lăsa un singur tile sub tavanul camerei următoare, deci se ieșea doar
+    ghemuit; ultimul turn al unui lanț lasă acum cel puțin 3 tile-uri;
+  - nivelurile 3–5: camera oprită de la terminal revenea în timpul spargerii ușii de lângă ea (minijocul durează mai
+    mult de 20 s) și pornea alarma cât jucătorul nu se putea mișca; cronometrul unei camere oprite stă acum pe loc cât
+    timp jucătorul sparge un terminal (`HackingTerminalTests`);
+  - scripturile automate (smoke, capturi, botul) scriau în salvarea reală a jucătorului; `-ra-save-dir` le mută în
+    `RootAccess/Logs`;
+  - lista de obiective din HUD are fundalul aproape opac (semnele neon se vedeau prin text).
+- Versiunea afișată e 1.5.
+
 ## Datorie tehnică urmărită
 
 - Regenerarea conținutului rescrie fileID-urile sub-asset-urilor (controllere, profile de volum), ceea ce produce diff-uri

@@ -108,7 +108,8 @@ namespace RootAccess.Hacking
             _closeAt = Time.unscaledTime + resultSeconds;
         }
 
-        private void OnCancel()
+        /// <summary>Esc / B: abandons the open minigame (internal so tests can back out of a hack).</summary>
+        internal void OnCancel()
         {
             if (!IsOpen || _closeAt >= 0f) return;
             _active.Abort();

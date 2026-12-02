@@ -665,7 +665,11 @@ namespace RootAccess.EditorTools
                 Pit(0, 5, -2.5f, 0);
                 if (Indoor) ShellTo(0, 5, BaseY, ceiling);
                 Advance(5);
-                Floor = floor + heights[i % heights.Length];
+                int towerHeight = heights[i % heights.Length];
+                // The last tower is left on foot into the next room: keep 3 tiles under that room's ceiling, or its top
+                // ends one tile below it and only a crouch (which nothing hints at) gets the player off.
+                if (i == towers - 1 && Indoor) towerHeight = Mathf.Min(towerHeight, Ceiling - 3);
+                Floor = floor + towerHeight;
                 Fill(_scene.Ground, X, X + 5, BaseY, Floor - 1, _theme.Ground);
                 _maxTop = Mathf.Max(_maxTop, Floor);
                 if (Indoor) ShellTo(0, 6, Floor, ceiling);

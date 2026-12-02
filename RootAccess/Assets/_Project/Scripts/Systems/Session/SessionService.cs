@@ -41,7 +41,8 @@ namespace RootAccess.Systems
                 return;
             }
 
-            _saveSystem = SaveSystem.CreateDefault();
+            string automationSaves = CommandLineAutomation.SaveDirectoryOverride;
+            _saveSystem = automationSaves != null ? new SaveSystem(automationSaves) : SaveSystem.CreateDefault();
             CreateSession();
             ServiceLocator.Register(this);
             ServiceLocator.Register<ISessionService>(this);

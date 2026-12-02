@@ -1,10 +1,11 @@
 # Pentru Claude: curățenie înainte de livrare
 
 Utilizatorul vrea proiectul gata de încărcat (Google Drive / predare). Rămâne doar **jocul de bază** și documentația lui.
-Se șterge tot ce ține de **asistentul AI** (Claude) și unealta neterminată din etapa P14. La final, șterge și acest folder.
+Se șterge tot ce ține de **asistentul AI** (Claude) și botul de playthrough din etapa P14 (o unealtă de testare, nu
+parte din joc). La final, șterge și acest folder.
 
-Branch-ul curent e `feat/p14-playthrough`: are toate lucrările comise, inclusiv botul neterminat. `main` e la v1.4,
-curat, cu P13. Unity Editor trebuie să fie închis; scripturile batch refuză să ruleze altfel.
+`main` e la v1.5, cu P14 merge-uit: botul terminat **și** reparațiile jocului găsite de el. Unity Editor trebuie să fie
+închis; scripturile batch refuză să ruleze altfel.
 
 ## Atenție: „AI” din joc NU se șterge
 
@@ -16,7 +17,7 @@ inamicilor**: gardieni, drone, A*. Fac parte din joc și din barem. **Nu le atin
 
 1. Citește `CLAUDE.md` înainte să-l ștergi: are regulile proiectului (fără YAML scris de mână, comenzi, ce verifici în
    log-uri).
-2. Fă un branch nou din cel curent: `git checkout -b chore/livrare`.
+2. Fă un branch nou din `main` actualizat: `git checkout main && git pull && git checkout -b chore/livrare`.
 
 ## 1. Șterge ce ține de asistentul AI
 
@@ -35,27 +36,32 @@ inamicilor**: gardieni, drone, A*. Fac parte din joc și din barem. **Nu le atin
 Verificare: căutarea `grep -rIil "claude\|anthropic" --exclude-dir=.git --exclude-dir=Library --exclude-dir=Logs
 --exclude-dir=Temp --exclude-dir=Builds --exclude-dir=dist .` nu trebuie să mai găsească nimic.
 
-## 2. Șterge unealta neterminată (botul de playthrough din P14)
+## 2. Șterge botul de playthrough (P14), dar păstrează reparațiile jocului
 
-Nu face parte din joc. Toate modificările ei față de `main` sunt doar ale botului, așa că le poți anula direct:
+**Atenție, s-a schimbat față de varianta veche a acestui fișier.** P14 a fost terminat și merge-uit în `main` (v1.5).
+Aceleași fișiere conțin acum și reparații ale jocului găsite de bot, deci **nu** mai folosi
+`git checkout main -- ...` și nici nu reveni la v1.4. Scoate doar ce ține de bot:
 
-```bash
-git checkout main -- \
-  RootAccess/Assets/_Project/Scripts/Editor/Generation/LevelLayout.cs \
-  RootAccess/Assets/_Project/Scripts/Editor/SceneBuilder.cs \
-  RootAccess/Assets/_Project/Scripts/Core/Dev/CommandLineAutomation.cs \
-  RootAccess/Assets/_Project/Scripts/Player/PlayerHealth.cs \
-  RootAccess/Assets/_Project/Scripts/Hacking/AssemblyInfo.cs
-git rm -r RootAccess/Assets/_Project/Scripts/Playthrough RootAccess/Assets/_Project/Scripts/Playthrough.meta \
-  RootAccess/Assets/_Project/Scripts/Gameplay/World/RouteStep.cs RootAccess/Assets/_Project/Scripts/Gameplay/World/RouteStep.cs.meta \
-  RootAccess/Assets/_Project/Scripts/Gameplay/World/LevelRoute.cs RootAccess/Assets/_Project/Scripts/Gameplay/World/LevelRoute.cs.meta \
-  scripts/playthrough.ps1
-```
+| Ce | Cum |
+|---|---|
+| `RootAccess/Assets/_Project/Scripts/Playthrough/` + `Playthrough.meta` | `git rm -r` |
+| `scripts/playthrough.ps1` | `git rm` |
+| `Scripts/Hacking/AssemblyInfo.cs` | scoate rândul `[assembly: InternalsVisibleTo("RootAccess.Playthrough")]` |
+| `-ra-invulnerable` | scoate `InvulnerableArg` + `Invulnerable` din `Core/Dev/CommandLineAutomation.cs` și `_ignoreDamage` din `Player/PlayerHealth.cs` |
+| traseul nivelurilor (opțional) | `Gameplay/World/RouteStep.cs`, `LevelRoute.cs` (+ `.meta`), metoda `LevelLayout.Route(...)` cu apelurile ei, `_route`/`_routeRoot` și crearea `LevelRoute` în `LevelLayout`/`SceneBuilder`; poți și să le lași (sunt date, desenate doar ca gizmo-uri) |
+| documentația botului | `CLAUDE.md` dispare oricum; în `ARCHITECTURE.md`, `ROADMAP.md` (P14), `README.md` și `Documentatie/DOCUMENTATIE.md` scoate mențiunile despre `playthrough.ps1` / assembly-ul `Playthrough` (reparațiile din P14 rămân descrise) |
+
+**Nu atinge reparațiile jocului din P14** (fiecare are test):
+`Core/TriggerQueries.cs` și folosirea lui în `PlayerInteractor` și `EmpGrenade`; zona `EmpHitbox` a camerelor și lăzile cu
+X înghețat (`PrefabFactory`); turnul din `LevelLayout.NodeChain`; checkpoint-ul `l6_cp_mid` (`SceneBuilder`); cronometrul
+camerei din `SecurityCamera`; `HackingOverlay.OnCancel` intern; `PlayerController.WallContact`; fundalul listei de
+obiective și tab-urile terminalului (`UIRootBuilder`); `-ra-save-dir` (`CommandLineAutomation`, `SessionService`,
+scripturile); testele `InteractionTests`, `KeyboardInputTests` și cel nou din `HackingTerminalTests`.
 
 - Șterge și `RootAccess/Logs/Playthrough/`, care e ignorat de git.
 - `RootAccess/RootAccess.Playthrough.csproj` e generat de IDE: dispare singur sau îl ștergi.
-- Apoi regenerează conținutul, ca scenele să piardă obiectele `Route`: `./scripts/build.ps1 -RebuildContent`.
-- Citește log-urile (`RootAccess/Logs/*.log`): fără `error CS`, `Exception`, `Compilation failed` sau `[RootAccess][FAIL]`.
+- Apoi regenerează conținutul (`./scripts/build.ps1 -RebuildContent`) și citește log-urile (`RootAccess/Logs/*.log`):
+  fără `error CS`, `Exception`, `Compilation failed` sau `[RootAccess][FAIL]`.
 
 ## 3. Ce PĂSTREZI
 
@@ -63,27 +69,22 @@ git rm -r RootAccess/Assets/_Project/Scripts/Playthrough RootAccess/Assets/_Proj
 - Generatoarele din `Scripts/Editor`: conținutul e generat din cod și fără ele proiectul nu se poate reface.
 - Testele EditMode și PlayMode (sunt dovadă la punctul 12 din barem) și `RubricValidator`.
 - Scripturile din `scripts/` (build, test, capture, smoke, package, co-op), mai puțin `playthrough.ps1`.
+- `Tests/PlayMode/KeyboardInputTests.cs` și testul `DisabledCamera_StaysOffWhileTheDoorIsHacked`: testează jocul.
 - Comutatoarele `-ra-*` din `CommandLineAutomation`: sunt pentru capturi și smoke-test, nu țin de AI.
 - `Documentatie/`, `README.md`, `ARCHITECTURE.md`, `RUBRIC.md`, `ROADMAP.md`, `ASSETS.md`, `RELEASE_REPORT.md`.
 - `Tests/PlayMode/InteractionTests.cs`: testează jocul, nu botul. Vezi punctul 4.
 
-## 4. Probleme deschise (din `NEXT_PROMPT.md`; spune-le utilizatorului)
+## 4. Probleme deschise (spune-le utilizatorului)
 
-- **Posibil bug real.** Botul a stat pe terminalele și pe nodul din nivelul 1, dar `PlayerInteractor.Current` a rămas
-  `null`: nu a apărut promptul „[E] …” și nu a pornit nicio spargere.
-  - `InteractionTests` (2 teste, încă nerulate) verifică exact asta.
-  - Rulează `./scripts/test.ps1 -Platform PlayMode -Filter InteractionTests`.
-  - Dacă trec, problema era a botului: păstrează testele.
-  - Dacă pică, e bug în joc: **nu șterge testele**. Spune-i utilizatorului și repară detecția înainte de livrare.
-  - Context: `ProjectSetup` pune `Physics2D.queriesHitTriggers = false`, iar `PlayerInteractor` folosește
-    `ContactFilter2D` cu `useTriggers = true`.
-- **Dialogul.** În rularea botului, dialogul Operatorului nu a avansat la Enter. Cel mai probabil era de la bot (apăsări
-  de un singur cadru), dar verifică repede în joc că Enter avansează dialogul de la începutul nivelului 1.
+- Problemele vechi din `NEXT_PROMPT.md` (interacțiunea cu E, dialogul) sunt rezolvate în P14: E era un bug real
+  (reparat, cu `InteractionTests`), dialogul era o problemă a botului.
+- Sugestiile rămase sunt de echilibru, nu bug-uri: dronele din nivelul 6 te urmăresc până la nacele; sălile cu turele
+  din nivelurile 3 și 6 sunt grele fără EMP. Decizia e a utilizatorului.
 
 ## 5. Verificare finală
 
 1. `./scripts/build.ps1 -RebuildContent`.
-2. `./scripts/test.ps1`. Așteptat: EditMode 136; PlayMode 53 dacă păstrezi `InteractionTests`, altfel 51. Totul verde.
+2. `./scripts/test.ps1`. Așteptat: EditMode 136, PlayMode 57 (testele P14 rămân). Totul verde.
 3. `./scripts/unity-batch.ps1 -Step rubric -ExecuteMethod RootAccess.EditorTools.RubricValidator.RunBatch` → 16/16 PASS.
 4. Actualizează numărul de teste în `README.md` și `Documentatie/DOCUMENTATIE.md` (secțiunea „Testare și calitate”),
    dacă s-a schimbat.

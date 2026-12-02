@@ -22,6 +22,7 @@ namespace RootAccess.Tests.PlayMode
         private const string DataShardId = "data_shard";
         private const string CameraTerminalId = "terminal_l1_camera";
         private const string DataTerminalId = "terminal_l1_data";
+        private const string DoorTerminalId = "terminal_l1_door";
 
         [TearDown]
         public void TearDown() => SliceTestUtil.ResetTime();
@@ -53,6 +54,28 @@ namespace RootAccess.Tests.PlayMode
             yield return SliceTestUtil.WaitUntil(() => terminal.IsHacked, 5f, "the camera terminal to resolve the hack");
             Assert.IsTrue(camera.IsHacked, "A hacked camera terminal must disable its security camera.");
             yield return SliceTestUtil.WaitUntil(() => SliceTestUtil.Game.State == GameState.Playing, 5f, "the overlay to close");
+        }
+
+        [UnityTest, Timeout(120000)]
+        public IEnumerator DisabledCamera_StaysOffWhileTheDoorIsHacked()
+        {
+            yield return LoadFreshLevel();
+            PlayerController player = SliceTestUtil.Player;
+            SecurityCamera camera = Terminal(CameraTerminalId, TerminalKind.Camera).Targets.OfType<SecurityCamera>().Single();
+            camera.ApplyHack(HackAction.Disable);
+            Terminal door = Terminal(DoorTerminalId, TerminalKind.Door);
+
+            door.Interact(player);
+            Assert.AreEqual(GameState.Hacking, SliceTestUtil.Game.State);
+            float before = camera.DisabledSecondsLeft;
+            yield return new WaitForSeconds(1.5f);
+            Assert.AreEqual(before, camera.DisabledSecondsLeft, 0.2f,
+                "A long door hack must not use up the camera's downtime: the player cannot move while hacking.");
+
+            Object.FindFirstObjectByType<HackingOverlay>().OnCancel();
+            yield return SliceTestUtil.WaitUntil(() => SliceTestUtil.Game.State == GameState.Playing, 5f, "the overlay to close");
+            yield return new WaitForSeconds(1f);
+            Assert.Less(camera.DisabledSecondsLeft, before - 0.5f, "Back in play, the countdown runs again.");
         }
 
         [UnityTest, Timeout(120000)]

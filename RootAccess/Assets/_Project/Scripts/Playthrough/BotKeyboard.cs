@@ -33,13 +33,16 @@ namespace RootAccess.Playthrough
             _taps.Clear();
         }
 
-        /// <summary>Sends this frame's key state; call once per frame after deciding the inputs.</summary>
-        public void Flush()
+        /// <summary>
+        /// Sends this frame's key state; call once per frame after deciding the inputs. With <paramref name="sendHeld"/>
+        /// false only the taps go out: held keys stay remembered and come back down when it is true again.
+        /// </summary>
+        public void Flush(bool sendHeld = true)
         {
             _buffer.Clear();
-            _buffer.AddRange(_held);
+            if (sendHeld) _buffer.AddRange(_held);
             foreach (Key tap in _taps)
-                if (!_held.Contains(tap)) _buffer.Add(tap);
+                if (!_buffer.Contains(tap)) _buffer.Add(tap);
             _taps.Clear();
             InputSystem.QueueStateEvent(_device, new KeyboardState(_buffer.ToArray()));
         }
