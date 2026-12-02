@@ -58,6 +58,7 @@ D:\ProiectSPV\                 git repo (branch main, Git LFS for png/wav/…)
 ./scripts/capture.ps1 [-Only '0*'] [-OutDir path]     # documentation screenshots (Documentatie/screenshots by default)
 ./scripts/package-for-drive.ps1 [-Build] [-IncludeGit] # dist/RootAccess_Project.zip + dist/RootAccess_Windows.zip
 ./scripts/coop-lan-smoke.ps1                          # two exes (LAN host + Operator client on 127.0.0.1), checks the remote door
+./scripts/playthrough.ps1 [-Level Level03_ServerFarm] [-Step 28] [-Invulnerable] [-Language en]   # bot plays the build -> Logs/Playthrough
 ./scripts/unity-batch.ps1 -Step <name> -ExecuteMethod <Namespace.Class.Method> [-WithGraphics] [-NoQuit]
 ```
 
@@ -79,7 +80,13 @@ Player automation switches (handled by `Core/Dev/CommandLineAutomation.cs`): `-r
 -ra-newgame -ra-screenshot <png> -ra-screenshot-delay <s> -ra-quit-after <s> -ra-interact <ObjectName>
 -ra-command inventory,skills,quests,lore,pause,rubric,settings,gameover,coop,operator-act -ra-coop local|host|join
 -ra-coop-address <ip> -ra-language en|ro -ra-default-settings` (in-memory settings: scripts
-must never overwrite the developer's PlayerPrefs). `scripts/capture.ps1` uses them to photograph every screen. Spawn ids: `hub_center`, `l1_start`,
+must never overwrite the developer's PlayerPrefs) `-ra-save-dir <dir>` (save slot outside the player's own save folder:
+every script passes one, never let a scripted run write `AppData/LocalLow/.../Saves`). `scripts/capture.ps1` uses them
+to photograph every screen. Playthrough bot
+(`Scripts/Playthrough`, assembly `RootAccess.Playthrough`, inert without its switches): `-ra-playthrough` (whole
+campaign) or `-ra-playthrough-level <Scene>` [`-ra-playthrough-step N`], `-ra-playthrough-out <dir>`, `-ra-invulnerable`
+(damage ignored and logged). It follows each level's generated route (`LevelLayout.Route(...)` → `LevelRoute`/`RouteStep`
+objects in the scene) with real input on a virtual keyboard and writes `Playthrough.md` + screenshots. Spawn ids: `hub_center`, `l1_start`,
 `l1_park`, `l1_movement`, `l1_security`, `l1_vent`, `l1_nodes`, `l1_drone`, `l2_start`, `l2_security`, `l2_elevator`, `l2_upper`,
 `l2_vault`, `l3_start`, `l3_drones`, `l3_nodes`, `l3_core`, `l4_start`, `l4_water`, `l4_sluice`, `l4_gate`, `l5_start`,
 `l5_security`, `l5_elevator`, `l5_drones`, `l5_nodes`, `l6_start`, `l6_gondola`, `l6_fans`, `l6_grates`, `l6_drones`,
@@ -104,6 +111,9 @@ must never overwrite the developer's PlayerPrefs). `scripts/capture.ps1` uses th
 - Opening a new scene in batchmode can unload ScriptableObjects the build context still holds (the C# wrapper turns
   fake-null and a SerializedProperty silently stores None). Wrap SO references wired into scenes in `BuildContext.Fresh(...)`.
 - Raycasts that start exactly on a collider's surface do not report it: start ground/wall probes ~0.5 above the feet.
+- `Physics2D.queriesHitTriggers = false` (our setting) also hides triggers from `OverlapCircle` with a `ContactFilter2D`
+  whose `useTriggers` is true. Queries that must see triggers (interaction zones, EMP hitboxes) go through
+  `Core/TriggerQueries`. Symptom otherwise: no "[E]" prompt anywhere, although tests that call `Interact()` pass.
 - Sprite rigs: bones/weights go through `ISpriteBoneDataProvider` + `ISpriteMeshDataProvider` (root bone in pixels from the
   rect origin, children in parent-local pixels, vertices in rect pixels); the 2D Animation post-processor bakes bind poses.
 - Netcode: create the NetworkManager on a root object (`DontDestroyOnLoad`), `EnableSceneManagement = false` when peers do
@@ -119,7 +129,8 @@ must never overwrite the developer's PlayerPrefs). `scripts/capture.ps1` uses th
 
 - EditMode (`Tests/EditMode`, 136 tests): A*, Inventory, TraceMeter, SaveSystem (+migrations, GameSession round-trip),
   SkillTree, QuestLog, hacking models, EventBus, ServiceLocator, FSM, Wallet, LoreArchive, UplinkTransfer, localization, ObjectiveChecklist.
-- PlayMode (`Tests/PlayMode`, 51 tests; `LanguageTests` switch RO/EN from the menus and check an English level;
+- PlayMode (`Tests/PlayMode`, 57 tests; `InteractionTests` select a terminal/node by standing at it and EMP a camera;
+  `KeyboardInputTests` drive a virtual keyboard (crawl through a vent, crates cannot be shoved); `LanguageTests` switch RO/EN from the menus and check an English level;
   `SplitScreenAndObjectivesTests` check the split-screen layout and the HUD objective list; `LoreLogTests` check 3 distinct data logs per level; `SpireTests` cover the Level 6
   gondola, fan, crumbling grate and broadcast; `LevelProgressionTests` redirect saves with `SessionService.UseSaveDirectory`): every project scene in Build Settings boots with no logged errors and the player
   standing on the floor; `VerticalSliceAcceptanceTests` drives the whole slice (menu → Hub → Level 1 → hack → door →

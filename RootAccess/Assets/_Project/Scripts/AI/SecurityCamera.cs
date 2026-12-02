@@ -6,7 +6,9 @@ namespace RootAccess.AI
 {
     /// <summary>
     /// Sweeping security camera. Seeing the player fills a detection meter; when full it raises the alarm and keeps
-    /// adding trace while the player stays visible. Hacking it (Terminal_Camera) disables or loops it for a while.
+    /// adding trace while the player stays visible. Hacking it (Terminal_Camera) disables or loops it for a while; that
+    /// countdown waits while the player is busy in another hack (the door next to it), so a long minigame never ends
+    /// with the camera back on and the player stuck at the terminal in plain sight.
     /// </summary>
     public sealed class SecurityCamera : MonoBehaviour, IHackable, IEmpTarget, IOperatorTarget
     {
@@ -31,6 +33,7 @@ namespace RootAccess.AI
         private bool _alarmRaised;
         private float _disabledUntil;
         private float _sweepTime;
+        private bool _playerHacking;
 
         public string HackLabel => Strings.HackTargets.Camera;
         public bool IsHacked => Time.time < _disabledUntil;
@@ -39,15 +42,33 @@ namespace RootAccess.AI
         public void ApplyEmp(float seconds) => _disabledUntil = Mathf.Max(_disabledUntil, Time.time + seconds);
         public float Detection => _detection;
 
+        /// <summary>Seconds until a disabled (hacked, looped or EMP'd) camera watches again; 0 when it is active.</summary>
+        public float DisabledSecondsLeft => Mathf.Max(0f, _disabledUntil - Time.time);
+
         public string OperatorId => GetInstanceID().ToString();
         public OperatorTargetKind OperatorKind => OperatorTargetKind.Camera;
         public Vector2 OperatorPosition => transform.position;
         public bool OperatorActive => IsHacked;
         public bool CanOperate => isActiveAndEnabled && !IsHacked;
 
-        private void OnEnable() => OperatorRegistry.Register(this);
+        private void OnEnable()
+        {
+            OperatorRegistry.Register(this);
+            EventBus<HackSessionStarted>.Subscribe(OnHackStarted);
+            EventBus<HackSessionEnded>.Subscribe(OnHackEnded);
+        }
 
-        private void OnDisable() => OperatorRegistry.Unregister(this);
+        private void OnDisable()
+        {
+            OperatorRegistry.Unregister(this);
+            EventBus<HackSessionStarted>.Unsubscribe(OnHackStarted);
+            EventBus<HackSessionEnded>.Unsubscribe(OnHackEnded);
+            _playerHacking = false;
+        }
+
+        private void OnHackStarted(HackSessionStarted _) => _playerHacking = true;
+
+        private void OnHackEnded(HackSessionEnded _) => _playerHacking = false;
 
         /// <summary>Operator loops the feed: the camera shows an old recording for a few seconds.</summary>
         public void Operate()
@@ -70,6 +91,7 @@ namespace RootAccess.AI
             if (animator != null) animator.SetBool(AnimatorParams.Active, !hacked);
             if (hacked)
             {
+                if (_playerHacking) _disabledUntil += Time.deltaTime;
                 _detection = 0f;
                 UpdateLight(0f, true);
                 return;

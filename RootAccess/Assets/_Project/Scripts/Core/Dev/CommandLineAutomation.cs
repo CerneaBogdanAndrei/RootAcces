@@ -26,6 +26,8 @@ namespace RootAccess.Core
         private const string CoopArg = "-ra-coop";
         private const string CoopAddressArg = "-ra-coop-address";
         private const string LanguageArg = "-ra-language";
+        private const string InvulnerableArg = "-ra-invulnerable";
+        private const string SaveDirArg = "-ra-save-dir";
 
         private string _targetScene;
         private string _spawnId;
@@ -49,6 +51,25 @@ namespace RootAccess.Core
 
         /// <summary>True with -ra-default-settings: settings live in memory only (defaults, nothing written to PlayerPrefs).</summary>
         public static bool UsesDefaultSettings => Array.IndexOf(Environment.GetCommandLineArgs(), DefaultSettingsArg) >= 0;
+
+        /// <summary>
+        /// <c>-ra-invulnerable</c>: the player ignores damage (falls still put them back on the ledge). Only the automated
+        /// playthrough uses it, to check the route itself; every ignored hit is still logged.
+        /// </summary>
+        public static bool Invulnerable => Array.IndexOf(Environment.GetCommandLineArgs(), InvulnerableArg) >= 0;
+
+        /// <summary>
+        /// <c>-ra-save-dir dir</c>: the save slot lives in that folder instead of the player's own save folder, so scripted
+        /// runs (screenshots, smoke tests, the automated playthrough) never overwrite a real save. Null when not passed.
+        /// </summary>
+        public static string SaveDirectoryOverride
+        {
+            get
+            {
+                string value = Value(Environment.GetCommandLineArgs(), SaveDirArg);
+                return string.IsNullOrEmpty(value) ? null : Path.GetFullPath(value);
+            }
+        }
 
         /// <summary><c>-ra-language en|ro</c>: start in that language (screenshots of the English version).</summary>
         public static Language? LanguageOverride

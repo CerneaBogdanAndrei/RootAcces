@@ -30,7 +30,7 @@ $hostShot = Join-Path $OutDir 'host.png'
 $clientShot = Join-Path $OutDir 'operator.png'
 Remove-Item $hostLog, $clientLog, $hostShot, $clientShot -ErrorAction SilentlyContinue
 
-$common = @('-screen-fullscreen', '0', '-screen-width', '1280', '-screen-height', '720', '-ra-default-settings')
+$common = @('-screen-fullscreen', '0', '-screen-width', '1280', '-screen-height', '720', '-ra-default-settings', '-ra-save-dir', "`"$(Get-AutomationSaveDir)`"")
 $hostArgs = $common + @('-logFile', "`"$hostLog`"", '-ra-newgame', '-ra-coop', 'host', '-ra-scene', $Scene, '-ra-spawn', $Spawn,
     '-ra-screenshot', "`"$hostShot`"", '-ra-screenshot-delay', '22', '-ra-quit-after', '32')
 $clientArgs = $common + @('-logFile', "`"$clientLog`"", '-ra-coop', 'join', '-ra-coop-address', '127.0.0.1',

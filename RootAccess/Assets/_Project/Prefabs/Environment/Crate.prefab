@@ -62,7 +62,7 @@ Rigidbody2D:
   m_Interpolate: 0
   m_SleepingMode: 1
   m_CollisionDetection: 0
-  m_Constraints: 0
+  m_Constraints: 5
 --- !u!212 &3176232923463221671
 SpriteRenderer:
   serializedVersion: 2
@@ -211,7 +211,7 @@ MonoBehaviour:
   m_InstanceId: 0
   m_ShadowShape2DComponent: {fileID: 3176232923463221671}
   m_ShadowShape2DProvider:
-    rid: 7458522342114459649
+    rid: 2762022741872738305
   m_ShadowCastingSource: 2
   m_ShadowMesh:
     m_Mesh: {fileID: 0}
@@ -231,6 +231,6 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 7458522342114459649
+    - rid: 2762022741872738305
       type: {class: ShadowShape2DProvider_SpriteRenderer, ns: UnityEngine.Rendering.Universal, asm: Unity.RenderPipelines.Universal.2D.Runtime}
       data: 

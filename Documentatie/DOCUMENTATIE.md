@@ -477,7 +477,7 @@ rămâne în salvare, așa că o trecere cronometrată confirmă estimarea.
   - limba: alegerea textului după limbă, salvarea ei în setări și faptul că fiecare din cele peste 400 de texte are o
     variantă engleză reală (fără diacritice românești, cu aceleași `{0}`);
   - lista de obiective din HUD (pasul curent, pașii bifați, contorul, bonusul ratat la alarmă).
-- **51 de teste PlayMode**:
+- **57 de teste PlayMode**:
   - fiecare scenă pornește fără erori, cu jucătorul pe podea;
   - fluxul complet de acceptare: meniu → intro → Hub → Nivelul 1 → hack → ușă → teleport → dronă → pauză → volum → meniu → showcase;
   - toate cele trei minijocuri prin overlay-ul real, terminalul personal și magazinul;
@@ -492,14 +492,23 @@ rămâne în salvare, așa că o trecere cronometrată confirmă estimarea.
   - limba: butonul din meniu și lista din Setări schimbă pe loc toate textele; un nivel pornit în engleză are indiciile,
     misiunea și itemele în engleză;
   - ecranul împărțit: dialogul și hacking-ul rămân în jumătatea Infiltratorului, meniurile se desenează deasupra consolei;
-    HUD-ul listează toate obiectivele, bifează pasul terminat și arată drumul spre terminalul de călătorie.
+    HUD-ul listează toate obiectivele, bifează pasul terminat și arată drumul spre terminalul de călătorie;
+  - interacțiunea „ca în joc”: stând lângă un terminal sau un nod, jucătorul îl selectează și vede promptul „[E] …”;
+    grenada EMP dezactivează o cameră de securitate;
+  - input real de la tastatură (o tastatură virtuală în Input System): Ctrl + D trece ghemuit prin tubul de
+    ventilație, iar o ladă nu poate fi împinsă.
 
   Framework-ul de test pică orice test care produce o eroare în log.
 - **Scripturi de verificare**:
   - `smoke-player.ps1` (exe-ul pe fiecare scenă, cu capturi și scanarea log-ului);
   - `capture.ps1` (toate capturile din această documentație);
   - `coop-lan-smoke.ps1` (două exe-uri, gazdă + client pe 127.0.0.1, verifică ușa deschisă de la distanță);
-  - `RubricValidator` (dovezile pentru barem, inclusiv ultima rulare de teste și durata estimată).
+  - `RubricValidator` (dovezile pentru barem, inclusiv ultima rulare de teste și durata estimată);
+  - `playthrough.ps1` (un bot care joacă build-ul real de la meniu la credite, pe traseul generat al fiecărui nivel, cu
+    input adevărat: aleargă, sare, face wall-jump, se ghemuiește, înoată, folosește terminale și nodurile și rezolvă
+    spargerile prin overlay). Scrie `RootAccess/Logs/Playthrough/Playthrough.md` cu timpi, morți, lovituri, alarme, FPS și
+    capturi; unde nu trece, notează locul și îl mută mai departe. `-Level Level03_ServerFarm` joacă un singur nivel,
+    `-Invulnerable` verifică doar traseul, `-Language en` rulează versiunea engleză.
 
 ## 13. Build și livrare
 

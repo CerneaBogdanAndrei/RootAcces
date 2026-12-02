@@ -52,7 +52,7 @@ namespace RootAccess.Player
         {
             Vector2 origin = transform.position;
             bool remoteHack = ServiceLocator.TryGet(out SessionService session) && session.HasSkillEffect(SkillEffect.RemoteHack);
-            int count = Physics2D.OverlapCircle(origin, remoteHack ? Mathf.Max(radius, remoteHackRadius) : radius, _filter, _results);
+            int count = TriggerQueries.OverlapCircle(origin, remoteHack ? Mathf.Max(radius, remoteHackRadius) : radius, _filter, _results);
             IInteractable best = null;
             float bestDistance = float.MaxValue;
             for (int i = 0; i < count; i++)

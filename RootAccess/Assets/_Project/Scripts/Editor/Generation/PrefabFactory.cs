@@ -289,6 +289,9 @@ namespace RootAccess.EditorTools
             GameObject camera = Go("SecurityCamera", null, Layers.Enemy);
             GameObject pivot = Go("Pivot", camera.transform, Layers.Enemy);
             Sprite(pivot, "camera_body", ctx.SpriteLit, SortingLayers.Interactables, 4);
+            // The camera has no body to bump into; this trigger only lets EMP blasts (an overlap query) find it.
+            // IgnoreRaycast collides with no layer, so it never blocks, never fires trigger callbacks, never stops shots.
+            Box<CircleCollider2D>(Go("EmpHitbox", camera.transform, Layers.IgnoreRaycast), new Vector2(1.2f, 1.2f), Vector2.zero, true);
             VisionCone cVision = Vision(ctx, pivot.transform, new Vector3(0.75f, 0f, 0f));
             Light2D status = Light(pivot.transform, "StatusLight", Light2D.LightType.Point, new Color(0.3f, 1f, 0.5f), 1.2f, 0.9f, new Vector3(0.6f, 0.15f, 0f));
             var cAnimator = camera.AddComponent<Animator>();
@@ -631,6 +634,9 @@ namespace RootAccess.EditorTools
             GameObject crate = Go("Crate", null, Layers.Ground);
             var crateBody = crate.AddComponent<Rigidbody2D>();
             crateBody.mass = 1.5f;
+            // Crates fall, stack and float, but the player cannot shove them: one pushed along a corridor used to jam
+            // the mouth of a vent duct (the only way on) and soft-lock the level.
+            crateBody.constraints = RigidbodyConstraints2D.FreezePositionX | RigidbodyConstraints2D.FreezeRotation;
             Sprite(crate, "crate", ctx.SpriteLit, SortingLayers.Interactables, 1);
             Box<BoxCollider2D>(crate, new Vector2(1f, 1f), Vector2.zero, false);
             crate.AddComponent<SurfaceTag>().SetSurface(SurfaceType.Concrete);

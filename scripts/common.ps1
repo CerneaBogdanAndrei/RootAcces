@@ -9,6 +9,9 @@ function Get-RepoRoot { return $script:RepoRoot }
 
 function Get-ProjectPath { return $script:ProjectPath }
 
+# Save folder for scripted player runs (-ra-save-dir): screenshots and smoke tests never touch the developer's own save.
+function Get-AutomationSaveDir { return (Join-Path $script:ProjectPath 'Logs\AutomationSaves') }
+
 function Get-ProjectEditorVersion {
     $versionFile = Join-Path $script:ProjectPath 'ProjectSettings\ProjectVersion.txt'
     if (-not (Test-Path $versionFile)) { throw "ProjectVersion.txt not found at $versionFile" }

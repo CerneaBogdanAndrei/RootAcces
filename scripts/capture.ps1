@@ -96,7 +96,7 @@ foreach ($shot in $selected) {
     Remove-Item $png, $log -ErrorAction SilentlyContinue
     $delay = [string]::Format([System.Globalization.CultureInfo]::InvariantCulture, '{0}', $shot.Delay)
     $playerArgs = @('-screen-fullscreen', '0', '-screen-width', "$Width", '-screen-height', "$Height", '-logFile', "`"$log`"",
-        '-ra-newgame', '-ra-default-settings', '-ra-screenshot', "`"$png`"", '-ra-screenshot-delay', $delay, '-ra-quit-after', "$([int]$shot.Delay + 5)")
+        '-ra-newgame', '-ra-default-settings', '-ra-save-dir', "`"$(Get-AutomationSaveDir)`"", '-ra-screenshot', "`"$png`"", '-ra-screenshot-delay', $delay, '-ra-quit-after', "$([int]$shot.Delay + 5)")
     if ($shot.Scene) { $playerArgs += @('-ra-scene', $shot.Scene) }
     if ($shot.Spawn) { $playerArgs += @('-ra-spawn', $shot.Spawn) }
     if ($shot.Interact) { $playerArgs += @('-ra-interact', $shot.Interact) }

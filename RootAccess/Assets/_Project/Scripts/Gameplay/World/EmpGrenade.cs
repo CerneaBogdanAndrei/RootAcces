@@ -51,8 +51,8 @@ namespace RootAccess.Gameplay
             _detonateAt = -1f;
             Vector2 center = transform.position;
             float blastRadius = radius * (HasCapacitors() ? CapacitorRadiusMultiplier : 1f);
-            ContactFilter2D filter = ContactFilter2D.noFilter;
-            Physics2D.OverlapCircle(center, blastRadius, filter, _hits);
+            // Includes triggers: security cameras are only reachable through their trigger hitbox.
+            TriggerQueries.OverlapCircle(center, blastRadius, ContactFilter2D.noFilter, _hits);
 
             _affected.Clear();
             foreach (Collider2D hit in _hits)

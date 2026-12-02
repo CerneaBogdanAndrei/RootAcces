@@ -19,7 +19,8 @@
         "Unity.2D.Animation.Runtime",
         "RootAccess.Net",
         "Unity.Netcode.Runtime",
-        "Unity.TextMeshPro"
+        "Unity.TextMeshPro",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
