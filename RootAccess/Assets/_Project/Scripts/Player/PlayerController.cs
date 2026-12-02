@@ -70,8 +70,6 @@ namespace RootAccess.Player
         public int Facing { get; internal set; } = 1;
         public bool IsCrouching { get; private set; }
         public bool IsGrounded => Sensors != null && Sensors.IsGrounded;
-        /// <summary>Side of a wall touching the player: -1 left, 1 right, 0 none (a jump in the air there is a wall-jump).</summary>
-        public int WallContact => Sensors != null ? Sensors.WallDirection : 0;
         public bool InWater => _waterVolumes > 0;
         public float WaterSurfaceY { get; private set; }
         public bool IsSubmerged => InWater && Body.position.y < WaterSurfaceY - 0.1f;

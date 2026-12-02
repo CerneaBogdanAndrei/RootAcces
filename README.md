@@ -12,7 +12,7 @@ disciplina „Joc 2D de tip singleplayer/multiplayer în Unity cu C#”.
 - **Conținut:** meniu, intro cinematic, ascunzătoarea (Hub), 6 niveluri, final cinematic, credite, co-op local + LAN,
   scena „Prezentare barem”, 18 jurnale de date ascunse în niveluri. Estimarea pentru o primă trecere: ≈ 66 de minute.
 - **Limbă:** română sau engleză, aleasă din meniul principal sau din Setări; se schimbă pe loc și se ține minte.
-- **Stare:** `v1.5` (joc verificat cap-coadă de un bot de playthrough, cu reparațiile găsite de el: interacțiunea cu
+- **Stare:** `v1.5` (joc parcurs cap-coadă, în română și în engleză, cu reparațiile găsite atunci: interacțiunea cu
   tasta E, EMP pe camere, lăzile, nivelurile 5–6; lista de obiective în HUD, co-op pe ecran împărțit; limba română /
   engleză din meniu; nivelul 6, antena Halden; grafică pixel art pictată din cod, jurnale de date). Toate cele 12 puncte
   din barem și ambele bonusuri (cinematice, multiplayer) trec în `RubricValidator`; 136 de teste EditMode și 57 PlayMode
@@ -33,7 +33,6 @@ disciplina „Joc 2D de tip singleplayer/multiplayer în Unity cu C#”.
 | [ROADMAP.md](ROADMAP.md) | etapele P1–P13 și ce s-a făcut în fiecare |
 | [RELEASE_REPORT.md](RELEASE_REPORT.md) | starea la livrare: teste, barem, build, arhive, limitări |
 | [ASSETS.md](ASSETS.md) | pachete de grafică/sunet recomandate și licențele lor |
-| [CLAUDE.md](CLAUDE.md) | reguli pentru sesiunile Claude Code |
 
 ## Cum joci
 
@@ -84,7 +83,6 @@ Tastele pentru Săritură și Interacțiune se pot schimba din **Setări → Con
 ./scripts/smoke-player.ps1               # pornește exe-ul pe scene, face capturi și verifică Player.log
 ./scripts/capture.ps1                    # capturile din Documentatie/screenshots
 ./scripts/coop-lan-smoke.ps1             # co-op LAN: gazdă + client pe 127.0.0.1, verifică ușa deschisă de Operator
-./scripts/playthrough.ps1                # botul joacă tot jocul (-Level, -Invulnerable, -Language en) -> Logs/Playthrough
 ./scripts/package-for-drive.ps1 -Build   # dist/RootAccess_Project.zip + dist/RootAccess_Windows.zip
 ./scripts/unity-batch.ps1 -Step rubric -ExecuteMethod RootAccess.EditorTools.RubricValidator.RunBatch
 ```

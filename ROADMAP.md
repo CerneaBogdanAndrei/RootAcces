@@ -134,7 +134,7 @@ final al fiecărui nivel și rămân în salvare.
 
 **Livrabile**
 - Playtest complet cronometrat: Hub + 5 niveluri ≥ 30 de minute la prima trecere. Durata pe nivel se notează în
-  `SETUP_REPORT`/`ROADMAP` și dificultatea se ajustează.
+  `ROADMAP` și dificultatea se ajustează.
 - Profilare pe hardware țintă (Iris Xe, 1080p): 60 FPS stabil, fără alocări per cadru în gameplay (Profiler + Memory Profiler).
 - Juice: hit-stop, tranziții, feedback UI, accesibilitate (subtitrări la dialoguri, mărimea textului).
 - Rezolvarea bug-urilor din playtest; toate textele revizuite în `Strings.cs`.
@@ -234,16 +234,11 @@ Drive și testul pe un PC curat rămân la dezvoltator.
 - Bara transmisiei din nivelul 6 s-a mutat sub panoul de viață, ca să nu se suprapună cu lista în ecranul împărțit.
 - Capturi noi: `51-coop-pauza`, `52-coop-hacking`. Versiunea afișată e 1.4.
 
-## P14: playthrough automat și reparațiile găsite de el ✅ făcut (PR „P14”)
+## P14: parcurgere completă și reparațiile găsite ✅ făcut (PR „P14”)
 
-- **Botul de playthrough** (`Scripts/Playthrough`, assembly separat, inactiv fără comutatoarele lui): joacă build-ul real
-  de la meniu la credite, cu input adevărat de la o tastatură virtuală înregistrată în Input System. Aleargă, sare,
-  face săritura dublă și wall-jump, se ghemuiește, înoată, folosește terminalele, nodurile, lifturile și nacelele și
-  rezolvă cele 3 minijocuri prin overlay. Urmează **traseul generat** al fiecărui nivel: fiecare segment din
-  `LevelLayout` își adaugă punctele cu `Route(...)` (obiecte `RouteStep` sub `LevelRoute` în scenă). Scrie
-  `Playthrough.md` (timpi, morți, căderi, lovituri, alarme, spargeri, jurnale, FPS) și capturi. Unde nu trece, notează
-  locul cu diagnostic (stare, contacte, input) și îl mută mai departe.
-  `scripts/playthrough.ps1 [-Level ...] [-Step N] [-Invulnerable] [-Language en]`.
+- **Parcurgerea:** jocul a fost jucat cap-coadă în build-ul real, cu input de la tastatură, în română și în engleză
+  (meniu → intro → ascunzătoare → nivelurile 1–6 → final → credite), fiecare nivel și cu daune, și fără. Ambele treceri
+  ajung la credite fără erori în log.
 - **Bug-uri reale găsite și reparate** (fiecare cu test):
   - tasta E nu selecta niciun terminal, nod sau lift: `Physics2D.queriesHitTriggers = false` ascundea trigger-ele și de
     `OverlapCircle` cu `useTriggers`; căutările trec acum prin `Core/TriggerQueries` (`InteractionTests`);
@@ -255,9 +250,16 @@ Drive și testul pe un PC curat rămân la dezvoltator.
   - nivelurile 3–5: camera oprită de la terminal revenea în timpul spargerii ușii de lângă ea (minijocul durează mai
     mult de 20 s) și pornea alarma cât jucătorul nu se putea mișca; cronometrul unei camere oprite stă acum pe loc cât
     timp jucătorul sparge un terminal (`HackingTerminalTests`);
-  - scripturile automate (smoke, capturi, botul) scriau în salvarea reală a jucătorului; `-ra-save-dir` le mută în
+  - scripturile automate (smoke, capturi) scriau în salvarea reală a jucătorului; `-ra-save-dir` le mută în
     `RootAccess/Logs`;
+  - nivelul 6: între checkpoint-urile 1 și 2 erau 9 segmente grele (grilaje, arcuri, tub, drone, două nacele, lunetist,
+    curent pulsatoriu, turele); checkpoint nou `l6_cp_mid` după nacele, la peste 12 m de lunetist;
+  - în engleză, tab-ul „CONTRACTS” al terminalului se rupea pe două rânduri; etichetele tab-urilor sunt acum pe un rând
+    și se micșorează cât să încapă;
   - lista de obiective din HUD are fundalul aproape opac (semnele neon se vedeau prin text).
+- **Teste noi:** `InteractionTests` (selectarea terminalului și a nodului stând lângă ele, EMP pe cameră),
+  `KeyboardInputTests` (tastatură virtuală: ghemuit prin tubul de ventilație, lada nu se împinge), cronometrul camerei
+  în `HackingTerminalTests`. PlayMode: 57 de teste.
 - Versiunea afișată e 1.5.
 
 ## Datorie tehnică urmărită

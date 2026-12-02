@@ -11,7 +11,8 @@ Joc 2D side-scrolling de tip **stealth-platformer** într-un oraș cyberpunk, re
 | **Durată** | Ascunzătoarea + 6 niveluri + cutscene-uri, aproximativ 66 de minute la prima trecere (estimare, vezi §11), plus căutarea celor 18 jurnale de date |
 | **Limbă** | jocul e în română sau engleză, la alegere din meniu (interfață, dialoguri, misiuni, jurnale, indicii); documentația e în română |
 | **Autor** | Cernea Bogdan-Andrei |
-| **Cod sursă** | https://github.com/CerneaBogdanAndrei/RootAcces (tag `v1.0`) |
+| **Versiune** | 1.5 |
+| **Cod sursă** | https://github.com/CerneaBogdanAndrei/RootAcces |
 
 ![Meniul principal](screenshots/01-meniu-principal.png)
 
@@ -63,10 +64,16 @@ Jocul începe cu o scenă cinematică (intro) și se încheie cu un final cinema
 
 ### Build-ul gata făcut
 
-1. Dezarhivează `RootAccess_Windows.zip`.
-2. Pornește `RootAccess\RootAccess.exe`.
+Jocul nu se instalează: îl copiezi pe orice PC cu Windows și îl pornești.
+
+1. Dezarhivează `RootAccess_Windows.zip` (oriunde, de exemplu pe Desktop sau pe un stick).
+2. Pornește `RootAccess\RootAccess.exe`. Lângă el e `CITESTE-MA.txt` cu cerințele și controalele.
 3. Din meniu: **Joc nou** (intro → ascunzătoarea), **Continuă** (ultima salvare), **Co-op**, **Setări**,
    **Limba** (română ↔ engleză), **Prezentare barem**, **Credite**, **Ieșire**.
+
+**Cerințe:** Windows 10 sau 11 pe 64 de biți; o placă video cu DirectX 11 sau 12 (merg și cele integrate, Intel Iris Xe
+sau AMD Radeon); ~250 MB pe disc și 2 GB RAM; tastatură + mouse sau gamepad. Salvarea stă în
+`%USERPROFILE%\AppData\LocalLow\CerneaBogdanAndrei\Root Access\Saves`.
 
 ### Limba jocului
 
@@ -456,7 +463,7 @@ cu ×1,25 pentru morți și reîncercări.
 | Nivelul 3: Ferma de servere | 9,8 |
 | Nivelul 4: Canalizarea | 9,3 |
 | Nivelul 5: Sediul corporației | 11,6 |
-| Nivelul 6: Antena Halden | 11,1 |
+| Nivelul 6: Antena Halden | 11,4 |
 | Ascunzătoarea (6 vizite) | 4,0 |
 | Cutscene-uri și dialoguri | 2,1 |
 | **Total** | **≈ 66** |
@@ -503,12 +510,7 @@ rămâne în salvare, așa că o trecere cronometrată confirmă estimarea.
   - `smoke-player.ps1` (exe-ul pe fiecare scenă, cu capturi și scanarea log-ului);
   - `capture.ps1` (toate capturile din această documentație);
   - `coop-lan-smoke.ps1` (două exe-uri, gazdă + client pe 127.0.0.1, verifică ușa deschisă de la distanță);
-  - `RubricValidator` (dovezile pentru barem, inclusiv ultima rulare de teste și durata estimată);
-  - `playthrough.ps1` (un bot care joacă build-ul real de la meniu la credite, pe traseul generat al fiecărui nivel, cu
-    input adevărat: aleargă, sare, face wall-jump, se ghemuiește, înoată, folosește terminale și nodurile și rezolvă
-    spargerile prin overlay). Scrie `RootAccess/Logs/Playthrough/Playthrough.md` cu timpi, morți, lovituri, alarme, FPS și
-    capturi; unde nu trece, notează locul și îl mută mai departe. `-Level Level03_ServerFarm` joacă un singur nivel,
-    `-Invulnerable` verifică doar traseul, `-Language en` rulează versiunea engleză.
+  - `RubricValidator` (dovezile pentru barem, inclusiv ultima rulare de teste și durata estimată).
 
 ## 13. Build și livrare
 
@@ -527,7 +529,8 @@ Pentru Google Drive se urcă cele două arhive din `dist/`:
 
 - `RootAccess_Project.zip`: tot proiectul, fără folderele pe care Unity le regenerează (`Library`, `Temp`, `Logs`,
   `Builds`). Se deschide direct în Unity 6000.3.29f1.
-- `RootAccess_Windows.zip`: jocul gata de rulat.
+- `RootAccess_Windows.zip`: jocul gata de rulat (dezarhivezi și pornești `RootAccess.exe`, fără instalare), cu
+  `CITESTE-MA.txt` (cerințe, controale, unde stă salvarea).
 
 ## 14. Limitări și pași rămași
 
@@ -538,26 +541,90 @@ Pentru Google Drive se urcă cele două arhive din `dist/`:
   `RootAccess.exe` (portul 7777) la prima pornire a gazdei. Nu există join prin internet (Relay).
 - **Echilibrarea** (dificultatea terminalelor, costurile Operatorului, numărul de gardieni) poate fi ajustată după
   playtest; valorile stau în generatoare și în asset-urile de configurare (`GuardConfig`, `PlayerMovementConfig`).
+  Cele mai grele locuri la o parcurgere completă: în nivelul 6, dronele din arenă te urmăresc până la nacele (EMP-ul
+  ajută); sălile cu turele din nivelurile 3 și 6 cer acoperire după lăzi sau un EMP.
 
 ## 15. Anexă: capturi de ecran
 
-Toate capturile sunt în `Documentatie/screenshots` și se regenerează cu `./scripts/capture.ps1` (1920×1080), plus
-`39-coop-lan-operator.png` din `coop-lan-smoke.ps1`.
+Toate capturile sunt în `Documentatie/screenshots` (1920×1080) și se regenerează cu `./scripts/capture.ps1`;
+`39-coop-lan-operator.png` vine din `./scripts/coop-lan-smoke.ps1` (1280×720). Capturile sunt făcute cu versiunea 1.5.
 
-| Fișier | Ce arată |
+### Meniuri și ecrane de sistem
+
+| ![Meniul principal](screenshots/01-meniu-principal.png)<br>Meniul principal | ![Setările (volum, grafică, limbă, rebind)](screenshots/02-setari.png)<br>Setările (volum, grafică, limbă, rebind) |
 |---|---|
-| `01-meniu-principal`, `02-setari` | meniul principal, setările |
-| `03-hub`, `04`–`08` `terminal-*` | ascunzătoarea și tab-urile terminalului |
-| `09`, `10`, `14`, `15`, `20`, `21` `nivel1-*` | nivelul 1: parc, securitate, noduri, dronă, start, acoperișuri |
-| `11`–`13` `hacking-*` | cele trei minijocuri |
-| `16-pauza`, `17-panou-barem-f1`, `18-game-over`, `19-credite` | ecranele de sistem |
-| `22-terminal-calatorie` | tab-ul Călătorie |
-| `23`–`27` `nivel2-*` | nivelul 2 |
-| `28`, `29` `nivel3-*` · `30`, `31` `nivel4-*` · `32`, `33` `nivel5-*` | nivelurile 3–5 |
-| `34`–`36` `cutscene-*` | intro și final |
-| `37-meniu-coop`, `38-coop-ecran-impartit`, `39-coop-lan-operator` | co-op |
-| `40-terminal-jurnale`, `41-nivel1-ventilatie` | tab-ul Jurnale, tubul de ventilație din nivelul 1 |
-| `42`–`46` `nivel6-*` | nivelul 6: antena, nacela, ventilatorul, grilajele, emițătorul |
-| `47`–`50` `en-*` | versiunea în engleză: meniul, setările, nivelul 1, misiunile |
-| `51-coop-pauza`, `52-coop-hacking` | co-op pe ecran împărțit: pauza deasupra consolei, minijocul în jumătatea Infiltratorului |
-| `barem-camera-01`…`14` | camerele scenei Prezentare barem |
+| ![Pauza](screenshots/16-pauza.png)<br>Pauza | ![Game over](screenshots/18-game-over.png)<br>Game over |
+| ![Panoul de barem (F1)](screenshots/17-panou-barem-f1.png)<br>Panoul de barem (F1) | ![Creditele](screenshots/19-credite.png)<br>Creditele |
+
+### Ascunzătoarea și terminalul personal
+
+| ![Ascunzătoarea (Hub)](screenshots/03-hub.png)<br>Ascunzătoarea (Hub) | ![Terminal: inventar](screenshots/04-terminal-inventar.png)<br>Terminal: inventar |
+|---|---|
+| ![Terminal: abilități](screenshots/05-terminal-abilitati.png)<br>Terminal: abilități | ![Terminal: magazin](screenshots/06-terminal-magazin.png)<br>Terminal: magazin |
+| ![Terminal: contracte](screenshots/07-terminal-contracte.png)<br>Terminal: contracte | ![Terminal: misiuni](screenshots/08-terminal-misiuni.png)<br>Terminal: misiuni |
+| ![Terminal: călătorie](screenshots/22-terminal-calatorie.png)<br>Terminal: călătorie | ![Terminal: jurnale de date](screenshots/40-terminal-jurnale.png)<br>Terminal: jurnale de date |
+
+### Hacking
+
+| ![Pattern Memory (uși)](screenshots/11-hacking-pattern-memory.png)<br>Pattern Memory (uși) | ![Port Scan (camere)](screenshots/12-hacking-port-scan.png)<br>Port Scan (camere) |
+|---|---|
+| ![Wire Connect (terminale de date)](screenshots/13-hacking-wire-connect.png)<br>Wire Connect (terminale de date) |   |
+
+### Nivelul 1: Acoperișuri și parc
+
+| ![Startul](screenshots/20-nivel1-start.png)<br>Startul | ![Acoperișurile cu gropi](screenshots/21-nivel1-acoperisuri.png)<br>Acoperișurile cu gropi |
+|---|---|
+| ![Parcul](screenshots/09-nivel1-parc.png)<br>Parcul | ![Blocul de securitate](screenshots/10-nivel1-securitate.png)<br>Blocul de securitate |
+| ![Tubul de ventilație](screenshots/41-nivel1-ventilatie.png)<br>Tubul de ventilație | ![Nodurile de rețea](screenshots/14-nivel1-noduri.png)<br>Nodurile de rețea |
+| ![Arena cu drone](screenshots/15-nivel1-drona.png)<br>Arena cu drone |   |
+
+### Nivelul 2: Turnul de birouri
+
+| ![Holul](screenshots/23-nivel2-hol.png)<br>Holul | ![Poarta cu cameră](screenshots/24-nivel2-securitate.png)<br>Poarta cu cameră |
+|---|---|
+| ![Liftul de serviciu](screenshots/25-nivel2-lift.png)<br>Liftul de serviciu | ![Etajul 2](screenshots/26-nivel2-etaj.png)<br>Etajul 2 |
+| ![Seiful de date](screenshots/27-nivel2-seif.png)<br>Seiful de date |   |
+
+### Nivelurile 3–5
+
+| ![Nivelul 3: ferma de servere](screenshots/28-nivel3-servere.png)<br>Nivelul 3: ferma de servere | ![Nivelul 3: turnurile cu noduri](screenshots/29-nivel3-noduri.png)<br>Nivelul 3: turnurile cu noduri |
+|---|---|
+| ![Nivelul 4: bazinul cu apă](screenshots/30-nivel4-apa.png)<br>Nivelul 4: bazinul cu apă | ![Nivelul 4: puțul cu stavilă](screenshots/31-nivel4-stavila.png)<br>Nivelul 4: puțul cu stavilă |
+| ![Nivelul 5: sediul corporației](screenshots/32-nivel5-sediu.png)<br>Nivelul 5: sediul corporației | ![Nivelul 5: liftul](screenshots/33-nivel5-lift.png)<br>Nivelul 5: liftul |
+
+### Nivelul 6: Antena Halden
+
+| ![Antena](screenshots/42-nivel6-antena.png)<br>Antena | ![Nacela](screenshots/43-nivel6-nacela.png)<br>Nacela |
+|---|---|
+| ![Ventilatorul (curent de aer)](screenshots/44-nivel6-ventilator.png)<br>Ventilatorul (curent de aer) | ![Grilajele care cad](screenshots/45-nivel6-grilaje.png)<br>Grilajele care cad |
+| ![Transmisia de la emițător](screenshots/46-nivel6-transmisie.png)<br>Transmisia de la emițător |   |
+
+### Cutscene-uri
+
+| ![Intro: titlul](screenshots/34-cutscene-intro-titlu.png)<br>Intro: titlul | ![Intro](screenshots/35-cutscene-intro.png)<br>Intro |
+|---|---|
+| ![Finalul](screenshots/36-cutscene-final.png)<br>Finalul |   |
+
+### Co-op asimetric
+
+| ![Meniul co-op](screenshots/37-meniu-coop.png)<br>Meniul co-op | ![Ecran împărțit: Infiltrator și Operator](screenshots/38-coop-ecran-impartit.png)<br>Ecran împărțit: Infiltrator și Operator |
+|---|---|
+| ![LAN: consola Operatorului](screenshots/39-coop-lan-operator.png)<br>LAN: consola Operatorului | ![Ecran împărțit: pauza](screenshots/51-coop-pauza.png)<br>Ecran împărțit: pauza |
+| ![Ecran împărțit: hacking](screenshots/52-coop-hacking.png)<br>Ecran împărțit: hacking |   |
+
+### Versiunea în engleză
+
+| ![Main menu](screenshots/47-en-meniu-principal.png)<br>Main menu | ![Settings](screenshots/48-en-setari.png)<br>Settings |
+|---|---|
+| ![Level 1](screenshots/49-en-nivel1.png)<br>Level 1 | ![Terminal: missions](screenshots/50-en-terminal-misiuni.png)<br>Terminal: missions |
+
+### Prezentare barem (scena RubricShowcase, câte o cameră pe punct)
+
+| ![1. Mișcare și săritură](screenshots/barem-camera-01.png)<br>1. Mișcare și săritură | ![2. Materiale și texturi](screenshots/barem-camera-02.png)<br>2. Materiale și texturi |
+|---|---|
+| ![3. Copaci și iarbă](screenshots/barem-camera-03.png)<br>3. Copaci și iarbă | ![4. Apă și skybox](screenshots/barem-camera-04.png)<br>4. Apă și skybox |
+| ![5. Lumini și cameră](screenshots/barem-camera-05.png)<br>5. Lumini și cameră | ![6. Prefab-uri](screenshots/barem-camera-06.png)<br>6. Prefab-uri |
+| ![7. Particule și teleportare](screenshots/barem-camera-07.png)<br>7. Particule și teleportare | ![8. Meniu](screenshots/barem-camera-08.png)<br>8. Meniu |
+| ![9. Sunet](screenshots/barem-camera-09.png)<br>9. Sunet | ![10. Animații și Animator](screenshots/barem-camera-10.png)<br>10. Animații și Animator |
+| ![11. Coliziuni și triggere](screenshots/barem-camera-11.png)<br>11. Coliziuni și triggere | ![12. Scripturi](screenshots/barem-camera-12.png)<br>12. Scripturi |
+| ![Bonus: cinematice](screenshots/barem-camera-13.png)<br>Bonus: cinematice | ![Bonus: multiplayer co-op](screenshots/barem-camera-14.png)<br>Bonus: multiplayer co-op |
