@@ -26,7 +26,6 @@ namespace RootAccess.Core
         private const string CoopArg = "-ra-coop";
         private const string CoopAddressArg = "-ra-coop-address";
         private const string LanguageArg = "-ra-language";
-        private const string InvulnerableArg = "-ra-invulnerable";
         private const string SaveDirArg = "-ra-save-dir";
 
         private string _targetScene;
@@ -53,14 +52,8 @@ namespace RootAccess.Core
         public static bool UsesDefaultSettings => Array.IndexOf(Environment.GetCommandLineArgs(), DefaultSettingsArg) >= 0;
 
         /// <summary>
-        /// <c>-ra-invulnerable</c>: the player ignores damage (falls still put them back on the ledge). Only the automated
-        /// playthrough uses it, to check the route itself; every ignored hit is still logged.
-        /// </summary>
-        public static bool Invulnerable => Array.IndexOf(Environment.GetCommandLineArgs(), InvulnerableArg) >= 0;
-
-        /// <summary>
         /// <c>-ra-save-dir dir</c>: the save slot lives in that folder instead of the player's own save folder, so scripted
-        /// runs (screenshots, smoke tests, the automated playthrough) never overwrite a real save. Null when not passed.
+        /// runs (screenshots, smoke tests, the LAN co-op check) never overwrite a real save. Null when not passed.
         /// </summary>
         public static string SaveDirectoryOverride
         {

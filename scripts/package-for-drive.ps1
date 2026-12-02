@@ -105,6 +105,30 @@ $projectZip = Join-Path $dist 'RootAccess_Project.zip'
 New-Zip $projectZip $repoRoot $projectFiles 'RootAccess_Project'
 $projectEntries = Test-Zip $projectZip 'RootAccess_Project/RootAccess/ProjectSettings/ProjectVersion.txt'
 
+# A short read-me next to the exe: nothing to install, just unzip and run.
+$readMe = @'
+ROOT ACCESS (v{0}) - joc 2D stealth-platformer, Unity 6
+
+PORNIRE
+  1. Dezarhiveaza tot folderul RootAccess (oriunde, de exemplu pe Desktop).
+  2. Porneste RootAccess.exe. Nu trebuie instalat nimic.
+  3. Din meniu: Joc nou, Continua, Co-op, Setari, Limba (romana / engleza).
+
+CERINTE
+  - Windows 10 sau 11, 64 de biti
+  - placa video cu DirectX 11 sau 12 (merge si pe placile integrate Intel Iris Xe / AMD Radeon)
+  - aproximativ 250 MB liberi pe disc si 2 GB RAM
+  - tastatura + mouse sau gamepad (Xbox / PlayStation)
+
+CONTROALE: A/D mers, Space salt (de doua ori = dublu salt), Shift dash, Ctrl ghemuit, E interactiune,
+G grenada EMP, Tab terminalul personal, Esc pauza, F1 panoul de barem.
+
+SALVARI: %USERPROFILE%\AppData\LocalLow\CerneaBogdanAndrei\Root Access\Saves (se pastreaza intre porniri).
+CO-OP PE DOUA PC-URI: la prima pornire a gazdei, permite RootAccess.exe in Windows Firewall (portul 7777).
+'@
+$version = (Select-String -Path (Join-Path $projectPath 'ProjectSettings\ProjectSettings.asset') -Pattern '^\s*bundleVersion: (.+)').Matches[0].Groups[1].Value.Trim()
+Set-Content -Path (Join-Path $buildFolder 'CITESTE-MA.txt') -Value ($readMe -f $version) -Encoding UTF8
+
 Write-Host '[package] Collecting build files...'
 $buildFiles = Get-PackFiles $buildFolder @() @() @() | Where-Object { $_ -notmatch '_BurstDebugInformation_DoNotShip' }
 $windowsZip = Join-Path $dist 'RootAccess_Windows.zip'

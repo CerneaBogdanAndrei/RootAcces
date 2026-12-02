@@ -50,7 +50,6 @@ graph TD
     Cinematics --> Core
     Cinematics --> Input
     Net --> Core
-    Playthrough[Playthrough - doar cu -ra-playthrough] --> Core & Input & Systems & Gameplay & Player & Hacking & UI
     Editor[Editor - doar în Editor] --> Core & Input & Systems & Audio & VFX & Player & AI & Gameplay & Hacking & UI & Cinematics & Net
     TestsEdit[Tests.EditMode] --> Core & AI & Systems & Hacking
     TestsPlay[Tests.PlayMode] --> Core & AI & Audio & Systems & Hacking & Gameplay & Player & UI
@@ -65,12 +64,11 @@ graph TD
 | `Audio` | AudioManager (surse în pool), MusicDirector (stealth ↔ alertă), MixerSnapshots, FootstepPlayer, SfxLibrary | — |
 | `AI` | A* (`AStarGrid`, `AStarPathfinder`, `PathfindingGrid`, `PathRequestQueue`), VisionCone, Guard (FSM), SecurityCamera, Drone, Turret | URP 2D |
 | `Player` | PlayerController (FSM cu 9 stări), PlayerSensors, PlayerHealth, PlayerInteractor, PlayerVisibility, AnimatorBridge | Input System |
-| `Gameplay` | Terminal, Door, Elevator, NetworkNode/TeleportPad, Pickup, Hazard, Checkpoint, LevelExit, HideZone, WaterBody2D, WindZone2D, AlarmZone, LevelContext, terminalele din Hub, traseul nivelului (`LevelRoute`, `RouteStep`) | URP 2D, TMP |
+| `Gameplay` | Terminal, Door, Elevator, NetworkNode/TeleportPad, Pickup, Hazard, Checkpoint, LevelExit, HideZone, WaterBody2D, WindZone2D, AlarmZone, LevelContext, terminalele din Hub | URP 2D, TMP |
 | `Hacking` | modelele PatternMemory / WireConnect / PortScan, view-urile lor, `HackingOverlay` | UGUI, TMP |
 | `UI` | meniuri, setări, pauză, HUD, game over, nivel complet, loading, inventar, skill tree, jurnal de misiuni, dialog, panoul de barem F1 | UGUI, TMP |
 | `Cinematics` | CutsceneController, SkipCutscene, receptori de semnale Timeline | Timeline, Cinemachine |
 | `Net` | `CoopSession` (co-op local + LAN), `NetworkOperatorLink` | Core, Input, Systems, Netcode for GameObjects, Unity Transport |
-| `Playthrough` | botul care joacă build-ul real cap-coadă (`PlaythroughBot`, `BotKeyboard`, `HackSolver`, `PlaythroughReport`); pornește doar cu `-ra-playthrough` / `-ra-playthrough-level` | Input System, UGUI, TMP |
 | `Editor` | ProjectSetup, PlaceholderArtGenerator, SceneBuilder + fabrici, BuildScript, RubricValidator | pachete de Editor |
 
 Regulă: `Core` nu depinde de nimic. Un modul de gameplay nu referă alt modul de gameplay (`Player` nu vede `AI`, `AI` nu
@@ -180,8 +178,8 @@ raza EMP). Hacking-ul nu depinde de Systems, așa că efectele de spargere sunt 
 
 - Fișier: `Application.persistentDataPath/Saves/slot0.json`. Pe Windows:
   `%USERPROFILE%\AppData\LocalLow\CerneaBogdanAndrei\Root Access\Saves\slot0.json`.
-- Rulările automate primesc `-ra-save-dir <dir>` (scripturile pun `RootAccess/Logs/AutomationSaves`, iar botul pune
-  `<ieșire>/Saves`), deci capturile, testele smoke și playthrough-ul nu suprascriu salvarea jucătorului.
+- Rulările automate primesc `-ra-save-dir <dir>` (scripturile pun `RootAccess/Logs/AutomationSaves`), deci capturile
+  și testele smoke nu suprascriu salvarea jucătorului.
 - Scrierea e atomică: întâi `slot0.json.tmp`, apoi înlocuiește fișierul vechi.
 - Plicul (`SaveEnvelope`) are versiune, iar încărcarea aplică migrări:
 
@@ -252,8 +250,7 @@ SceneBuilder.BuildAll
                        (nivelurile se compun din segmentele lui LevelLayout: acoperișuri cu gropi, horn de wall-jump,
                        patrulă, poartă cu cameră, coridor cu lasere, salt prin noduri, lanț de turnuri cu noduri,
                        arenă de drone, lift, seif, sală cu turele, bazin cu apă, puț cu stavilă, checkpoint, ieșire;
-                       Finish() dimensionează confiner-ul și grila A*; fiecare segment adaugă cu Route(...) punctele
-                       traseului gândit, salvate în scenă ca RouteStep sub obiectul LevelRoute)
+                       Finish() dimensionează confiner-ul și grila A*)
 BuildScript.BuildWindows
 ```
 
@@ -261,12 +258,6 @@ Fiecare nivel are o `LevelTheme` (biom): ce tile pune pe suprafață, în masă,
 spate (selectoare după coordonate, ca ferestrele să stea în coloane), lumina ambientală, lampa, suprafața pașilor și
 recuzita de decor pe care `LevelLayout.Scatter` o așază între segmente. `ArtPreview.Run` scrie planșe de previzualizare în
 `Logs/ArtPreview` fără să atingă asset-urile, pentru iterații rapide pe desen.
-
-**Traseul nivelului** (`LevelRoute`, cu pași `RouteStep`: Walk, Jump, WallClimb, Crawl, Interact, Ride, Swim, Updraft,
-Hold) descrie cum se trece fiecare segment. În joc e doar dată, desenată cu gizmo-uri în Scene view. Îl folosește
-botul din `Scripts/Playthrough`: pornit cu `scripts/playthrough.ps1`, joacă build-ul real prin input adevărat (o
-tastatură virtuală înregistrată în Input System), rezolvă spargerile prin overlay și scrie `Playthrough.md` cu capturi.
-Unde nu trece, notează problema, face o captură și îl mută la punctul următor („assist”).
 
 Generatoarele pot fi rulate de oricâte ori: scenele și prefab-urile se recreează din cod. Asset-urile importate de mână
 stau în `Assets/ThirdParty` și sunt legate de generatoare prin `GeneratedArt`/`EditorPaths`.

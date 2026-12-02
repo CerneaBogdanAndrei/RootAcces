@@ -52,6 +52,5 @@ crashlytics-build.properties
 # Local tooling
 /_logs/
 /_staging/
-.claude/settings.local.json
 .DS_Store
 Thumbs.db
